@@ -1,0 +1,40 @@
+name: HealthKit patched build
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - run: brew install ldid xcbeautify
+
+      - name: Setup Xcode
+        uses: maxim-lobanov/setup-xcode@v1.6.0
+        with:
+          xcode-version: "26.4"
+
+      - name: Confirm patched SideSign is checked out
+        run: |
+          git submodule status --recursive
+          grep -n 'HK421J6T7P' Dependencies/SideSign/Sources/Models/Feature.swift
+          grep -n 'healthKit' Dependencies/SideSign/Sources/Models/Entitlement.swift
+
+      - name: Build
+        run: |
+          python3 scripts/ci/workflow.py build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SideStore-healthkit
+          path: SideStore.ipa
